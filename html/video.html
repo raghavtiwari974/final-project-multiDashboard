@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Webcam Recorder with In‑Place Preview</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#eef2f5;
+       display:flex;flex-direction:column;align-items:center;padding:2rem;}
+  h2{margin-bottom:1rem}
+  video{width:100%;max-width:480px;border:3px solid #ccc;border-radius:12px;margin-bottom:1rem}
+  button{padding:.7rem 1.4rem;margin:.25rem;border:none;border-radius:8px;
+         font-size:1rem;color:#fff;cursor:pointer}
+  #start{background:#008c4f} #start:hover{background:#006b3c}
+  #stop{background:#d84315}  #stop:hover{background:#b5380e}
+  #download{background:#0066ff} #download:hover{background:#004dc1}
+  #start:disabled,#stop:disabled{opacity:.5;cursor:default}
+  #download{display:none}
+</style>
+</head>
+<body>
+<h2>🎥 Record your webcam</h2>
+<video id="player" autoplay muted playsinline></video>
+
+<div>
+  <button id="start">⏺️ Start</button>
+  <button id="stop"  disabled>⏹️ Stop</button>
+  <a id="download" download="recording.webm">⬇️ Download</a>
+</div>
+<p id="log" style="font-weight:500"></p>
+
+<script>
+const $ = id => document.getElementById(id);
+const log = t => { console.log(t); $('log').textContent = t };
+
+let mediaRecorder, chunks = [], liveStream;
+
+/* 1. Get camera stream once and keep it */
+async function getCamera() {
+  if (liveStream) return liveStream;
+  liveStream = await navigator.mediaDevices.getUserMedia({ video:true, audio:true });
+  return liveStream;
+}
+
+/* 2. Start recording + show live preview */
+$('start').onclick = async () => {
+  const stream = await getCamera();
+  $('player').srcObject  = stream;   // back to live view
+  $('player').muted      = true;
+  $('player').controls   = false;
+  $('download').style.display = 'none';
+
+  /* pick a supported mimeType */
+  const types = [
+    'video/webm;codecs=vp09,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm',
+    'video/mp4'
+  ];
+  let opts = {};
+  for (const t of types) if (MediaRecorder.isTypeSupported(t)) { opts.mimeType = t; break; }
+
+  mediaRecorder = new MediaRecorder(stream, opts);
+  chunks = [];
+
+  mediaRecorder.ondataavailable = e => e.data.size && chunks.push(e.data);
+  mediaRecorder.onstart  = () => { log('Recording…');  $('start').disabled = true; $('stop').disabled = false; };
+  mediaRecorder.onstop   = () => showPreview();
+
+  mediaRecorder.start();
+};
+
+/* 3. Stop recording */
+$('stop').onclick = () => mediaRecorder?.stop();
+
+/* 4. Replace live feed with playback preview */
+function showPreview() {
+  log('Stopped. Preview playing below…');
+  $('start').disabled = false;
+  $('stop').disabled  = true;
+
+  const blob = new Blob(chunks, { type: mediaRecorder.mimeType });
+  const url  = URL.createObjectURL(blob);
+
+  /* swap: remove live stream, load recorded file */
+  $('player').srcObject = null;
+  $('player').src       = url;
+  $('player').muted     = false;
+  $('player').controls  = true;
+  $('player').play();
+
+  $('download').href = url;
+  $('download').style.display = 'inline-block';
+
+  /* tidy up blob URL in a minute */
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+</script>
+</body>
+</html>

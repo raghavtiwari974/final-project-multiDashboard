@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Universal Social Share (Picture + Text)</title>
+<style>
+  body {font-family:system-ui,sans-serif;background:#f5f6fa;display:flex;justify-content:center;padding:40px}
+  #box {background:#fff;padding:30px 32px;border-radius:20px;box-shadow:0 14px 34px rgba(0,0,0,.08);max-width:680px;width:100%}
+  textarea,input[type=text]{width:100%;padding:12px;border:2px solid #ccc;border-radius:10px;font-size:16px;margin:8px 0 22px}
+  #upload-area{border:3px dashed #aaa;border-radius:14px;padding:32px;text-align:center;background:#fafafa;color:#555;cursor:pointer;transition:.3s}
+  #upload-area:hover{background:#eef;border-color:#4285F4}
+  #upload-area.dragover{background:#e0f7fa;border-color:#34a853}
+  #upload-area p{margin:0;font-size:15px}
+  #feedback{margin-top:6px;font-size:14px}
+  #preview{max-width:100%;border-radius:12px;margin-top:14px;display:none}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+  button{flex:1 1 46%;padding:12px 0;border:none;border-radius:10px;font-size:15px;color:#fff;cursor:pointer;transition:.15s}
+  .ws{background:#616161}.fb{background:#3b5998}.tw{background:#1da1f2}.wa{background:#25d366}
+  .li{background:#0077b5}.tg{background:#0088cc}.rd{background:#ff4500}.ig{background:#d6249f}
+  button:hover{opacity:.9}
+</style>
+</head>
+<body>
+<div id="box">
+  <h2>📤 Social Share – Image + Text</h2>
+
+  <textarea id="msg" placeholder="Write something…"></textarea>
+  <input id="link" type="text" placeholder="Optional web‑link (if you skip, we’ll share only the picture)" />
+
+  <!-- attractive upload box -->
+  <div id="upload-area" onclick="fileInput.click()">
+    <p>📷 Click or Drag‑Drop a photo</p>
+    <input type="file" id="fileInput" accept="image/*" hidden>
+    <img id="preview">
+    <div id="feedback"></div>
+  </div>
+
+  <!-- buttons -->
+  <div class="btns">
+    <button class="ws" onclick="nativeShare()">📱 Web‑Share</button>
+    <button class="fb" onclick="share('facebook')">Facebook</button>
+    <button class="tw" onclick="share('twitter')">X / Twitter</button>
+    <button class="wa" onclick="share('whatsapp')">WhatsApp</button>
+    <button class="li" onclick="share('linkedin')">LinkedIn</button>
+    <button class="tg" onclick="share('telegram')">Telegram</button>
+    <button class="rd" onclick="share('reddit')">Reddit</button>
+    <button class="ig" onclick="window.open('https://www.instagram.com')">Instagram</button>
+  </div>
+</div>
+
+<script>
+/* 🔑 Replace with your Imgur Client‑ID */
+const CLIENT_ID = "YOUR_IMGUR_CLIENT_ID";
+
+let uploadedURL = "", localFile = null;
+
+/* ===== fancy upload handling ===== */
+const area = document.getElementById('upload-area');
+const fileInput = document.getElementById('fileInput');
+const preview = document.getElementById('preview');
+const feedback = document.getElementById('feedback');
+
+area.addEventListener('dragover', e => { e.preventDefault(); area.classList.add('dragover'); });
+area.addEventListener('dragleave', () => area.classList.remove('dragover'));
+area.addEventListener('drop', e => {
+  e.preventDefault(); area.classList.remove('dragover');
+  handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => handleFile(fileInput.files[0]));
+
+function handleFile(file) {
+  if (!file || !file.type.startsWith('image/')) { alert('Please choose an image.'); return; }
+  localFile = file;
+  const reader = new FileReader();
+  reader.onload = () => { preview.src = reader.result; preview.style.display = 'block'; };
+  reader.readAsDataURL(file);
+  feedback.textContent = 'Uploading…';
+  uploadToImgur(file);
+}
+
+function uploadToImgur(file) {
+  const fd = new FormData(); fd.append('image', file);
+  fetch('https://api.imgur.com/3/image', {
+    method: 'POST',
+    headers: { Authorization: `Client-ID ${CLIENT_ID}` },
+    body: fd
+  })
+  .then(r => r.json())
+  .then(d => { uploadedURL = d.data.link; feedback.textContent = '✓ Uploaded'; })
+  .catch(() => feedback.textContent = '🚫 Upload failed');
+}
+
+/* ===== Native Web‑Share API (Android / Edge / Chrome) ===== */
+async function nativeShare() {
+  if (!navigator.canShare || !navigator.canShare({ files: localFile ? [localFile] : [] })) {
+    alert('Your browser does not support image sharing via Web‑Share API.');
+    return;
+  }
+  try {
+    await navigator.share({
+      files: localFile ? [localFile] : undefined,
+      text: document.getElementById('msg').value,
+      url: document.getElementById('link').value || undefined
+    });
+  } catch (e) { /* user cancelled */ }
+}
+
+/* ===== Build share links ===== */
+function share(net) {
+  const msg  = encodeURIComponent(document.getElementById('msg').value.trim());
+  const linkField = document.getElementById('link').value.trim();
+  const link = encodeURIComponent(linkField);
+  const img  = uploadedURL ? encodeURIComponent(uploadedURL) : "";
+  /* choose what will be THE link for preview: prefer image, then user link, else page url */
+  const mainLink = img || link || encodeURIComponent(location.href);
+  const combo = (...parts) => parts.filter(Boolean).join('%20');
+
+  let url = "";
+  switch (net) {
+    case "facebook":
+      url = `https://www.facebook.com/sharer/sharer.php?u=${mainLink}`;
+      break;
+    case "twitter":
+      url = `https://twitter.com/intent/tweet?text=${combo(msg, mainLink)}`;
+      break;
+    case "whatsapp":
+      url = `https://wa.me/?text=${combo(msg, mainLink)}`;
+      break;
+    case "linkedin":
+      url = `https://www.linkedin.com/sharing/share-offsite/?url=${mainLink}`;
+      break;
+    case "telegram":
+      url = `https://t.me/share/url?url=${mainLink}&text=${msg}`;
+      break;
+    case "reddit":
+      url = `https://www.reddit.com/submit?url=${mainLink}&title=${msg}`;
+      break;
+  }
+  if (url) window.open(url, '_blank');
+}
+</script>
+</body>
+</html>

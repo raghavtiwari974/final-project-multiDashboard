@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>📸 Camera Capture App</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f2f5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 30px;
+    }
+
+    h2 {
+      color: #333;
+      margin-bottom: 20px;
+    }
+
+    #camera-container {
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    video, canvas, img {
+      width: 100%;
+      max-width: 400px;
+      height: auto;
+      border-radius: 10px;
+      margin-bottom: 15px;
+      border: 3px solid #ccc;
+    }
+
+    button {
+      padding: 12px 24px;
+      background: #0066ff;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      margin: 5px;
+      transition: background 0.3s ease;
+    }
+
+    button:hover {
+      background: #004dc1;
+    }
+
+    @media screen and (max-width: 500px) {
+      video, canvas, img {
+        max-width: 90vw;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <h2>📷 Camera Se Photo Capture & Save</h2>
+
+  <div id="camera-container">
+    <video id="video" autoplay></video>
+    <button onclick="takePhoto()">📸 Click Photo</button>
+
+    <canvas id="canvas" style="display:none;"></canvas>
+    <img id="photo" alt="Captured Photo" style="display:none;">
+    <button id="downloadBtn" style="display:none;">⬇️ Save Photo</button>
+  </div>
+
+  <script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const photo = document.getElementById('photo');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    // Start camera
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then((stream) => {
+        video.srcObject = stream;
+      })
+      .catch((err) => {
+        alert('Camera Access Denied: ' + err.message);
+      });
+
+    // Capture photo
+    function takePhoto() {
+      const context = canvas.getContext('2d');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const dataURL = canvas.toDataURL('image/png');
+      photo.src = dataURL;
+      photo.style.display = 'block';
+      downloadBtn.style.display = 'inline-block';
+
+      downloadBtn.onclick = () => {
+        const a = document.createElement('a');
+        a.href = dataURL;
+        a.download = 'captured_photo.png';
+        a.click();
+      };
+    }
+  </script>
+</body>
+</html>

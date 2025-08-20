@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Drag and Drop Div</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #f0f0f0;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    #dragme {
+      width: 150px;
+      height: 150px;
+      background-color: #4CAF50;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      cursor: grab;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+      position: absolute;
+    }
+
+    #dragme:active {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="dragme">Drag Me!</div>
+
+  <script>
+    const div = document.getElementById('dragme');
+
+    div.onmousedown = function(event) {
+      div.style.position = 'absolute';
+      div.style.zIndex = 1000;
+
+      moveAt(event.pageX, event.pageY);
+
+      function moveAt(pageX, pageY) {
+        div.style.left = pageX - div.offsetWidth / 2 + 'px';
+        div.style.top = pageY - div.offsetHeight / 2 + 'px';
+      }
+
+      function onMouseMove(event) {
+        moveAt(event.pageX, event.pageY);
+      }
+
+      document.addEventListener('mousemove', onMouseMove);
+
+      div.onmouseup = function() {
+        document.removeEventListener('mousemove', onMouseMove);
+        div.onmouseup = null;
+      };
+    };
+
+    div.ondragstart = function() {
+      return false;
+    };
+  </script>
+
+</body>
+</html>

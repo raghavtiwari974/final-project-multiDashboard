@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>🎤 Speak, Listen & Search</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f8ff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    h1 {
+      color: #1a73e8;
+    }
+
+    #output {
+      width: 80%;
+      max-width: 600px;
+      min-height: 120px;
+      padding: 20px;
+      border: 2px solid #1a73e8;
+      border-radius: 10px;
+      background: #fff;
+      font-size: 1.3rem;
+      color: #333;
+      margin: 20px 0;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+
+    .footer {
+      font-size: 0.9rem;
+      color: #666;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🎤 Speak to Search + Voice Output</h1>
+  <div id="output">Start speaking and I'll search & speak it...</div>
+  <div class="footer">🎙️ Voice Recognition + 🔊 Speech Output + 🔍 Google Search</div>
+
+  <script>
+    // Setup speech recognition
+    window.SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = new SpeechRecognition();
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+
+    const output = document.getElementById('output');
+    let finalTranscript = '';
+
+    // Handle recognition results
+    recognition.addEventListener('result', (e) => {
+      const transcript = Array.from(e.results)
+        .map(result => result[0])
+        .map(result => result.transcript)
+        .join('');
+
+      output.textContent = transcript;
+
+      if (e.results[0].isFinal) {
+        finalTranscript = transcript;
+      }
+    });
+
+    // On end of speech
+    recognition.addEventListener('end', () => {
+      if (finalTranscript.trim() !== '') {
+        // Update output text
+        output.innerHTML = `<strong>You said:</strong> "${finalTranscript}" <br><span style="color:green;">Searching and speaking...</span>`;
+
+        // Voice response using speech synthesis
+        const utterance = new SpeechSynthesisUtterance(`You said: ${finalTranscript}. Searching now.`);
+        utterance.lang = 'en-US';
+        speechSynthesis.speak(utterance);
+
+        // Google search in new tab
+        const query = encodeURIComponent(finalTranscript);
+        window.open(`https://www.google.com/search?q=${query}`, '_blank');
+      }
+
+      // Reset and restart
+      finalTranscript = '';
+      recognition.start();
+    });
+
+    // Start recognition
+    recognition.start();
+  </script>
+
+</body>
+</html>
